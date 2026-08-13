@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: AI-mock-interviewer
+  datasource:
+    url: "${DB_URL}"       # jdbc:postgresql://xxx
+    username: "${DB_USERNAME}"
+    password: "${DB_PASSWORD}"
+  jpa:
+    hibernate:
+      ddl-auto: validate # keep data across restarts
+    show-sql: false
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: "${GOOGLE_CLIENT_ID}"
+            client-secret: "${GOOGLE_CLIENT_SECRET}"
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: "${MAIL_USERNAME}"
+    password: "${MAIL_PASSWORD}"
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+server:
+  port: 8080
+  address: 0.0.0.0
+  servlet:
+    context-path: /
+
+app:
+  jwt:
+    signerKey: "${SIGNER_KEY}"
+  frontend:
+    url: "${FRONTEND_PROD_URL}"
+cloudinary:
+  cloud-name: "${CLOUDINARY_NAME}"
+  api-key: "${API_KEY}"
+  api-secret: "${API_SECRET}"
