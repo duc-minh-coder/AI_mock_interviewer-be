@@ -195,6 +195,8 @@ public enum ErrorCode {
     REFRESH_TOKEN_IS_MISSING(9005, "refresh token is missiong", HttpStatus.NOT_FOUND),
     UNAUTHENTICATED(9006, "Không có quyền truy cập. Vui lòng đăng nhập.", HttpStatus.UNAUTHORIZED),
     ACCESS_DENIED(9007, "Bạn không có quyền thực hiện hành động này.", HttpStatus.FORBIDDEN),
+    RESOURCE_NOT_FOUND(9008, "Resource not found", HttpStatus.NOT_FOUND),
+    FORBIDDEN(9009, "Forbidden", HttpStatus.FORBIDDEN),
 
     UNCATEGORIZED_EXCEPTION(9999, "uncategorized exception", HttpStatus.INTERNAL_SERVER_ERROR);
     private int code;

@@ -190,7 +190,6 @@ public class UserService {
                 throw new AppException(ErrorCode.FILE_UPLOAD_FAILED);
             }
         }
-
         user.setUpdatedAt(Instant.now());
         try {
             userRepository.saveAndFlush(user);
@@ -206,6 +205,12 @@ public class UserService {
         }
 
         return buildUpdateProfileResponse(user);
+    }
+
+    @Transactional(readOnly = true)
+    public Users getUserById(UUID userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
     }
 
     public String getIdentityEmail(String chatId) {
@@ -258,5 +263,4 @@ public class UserService {
                 .message("Cập nhật profile thành công.")
                 .build();
     }
-
 }
