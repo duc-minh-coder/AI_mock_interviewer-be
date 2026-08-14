@@ -127,8 +127,6 @@ public class AuthenticationService {
         Roles userRole = roleRepository.findById("USER")
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND));
 
-        String uniqueReferralCode = generateUniqueReferralCode();
-
         // Tạo User trước (không set userRoles ở đây)
         Users newUser = Users.builder()
                 .fullName(request.getFullName())
@@ -470,28 +468,4 @@ public class AuthenticationService {
 //        return code;
 //    }
 
-    public String generateUniqueReferralCode() {
-        String code;
-        boolean isUnique = false;
-        int retry = 0;
-
-        do {
-            // Sinh mã 8 ký tự
-            code = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-
-            // Kiểm tra trùng trong DB
-            if (!userRepository.existsByReferralCode(code)) {
-                isUnique = true;
-            }
-
-            retry++;
-            // Backup plan: Nếu thử 10 lần vẫn trùng (hiếm), tăng độ dài lên để thoát vòng lặp
-            if (retry > 10) {
-                code = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
-                break;
-            }
-        } while (!isUnique);
-
-        return code;
-    }
 }

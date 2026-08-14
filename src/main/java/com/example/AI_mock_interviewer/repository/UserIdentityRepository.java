@@ -27,16 +27,13 @@ public interface UserIdentityRepository extends JpaRepository<UserIdentity, UUID
     @Query("""
         SELECT new com.example.AI_mock_interviewer.dto.response.AuthUserProjectionResponse(
             user.id,
-            userIdentity.providerUserId,
-            user.referralCode,
+            userIdentity.email,
             userIdentity.passwordHash,
             user.userRole.code,
-            user.status,
             user.fullName,
             user.avatarUrl,
             userIdentity.mustChangePassword,
-            user.contactEmail,
-            CAST(NULL AS uuid)
+            user.contactEmail
         )
         FROM UserIdentity userIdentity
         JOIN userIdentity.user user
@@ -50,16 +47,13 @@ public interface UserIdentityRepository extends JpaRepository<UserIdentity, UUID
     @Query("""
         SELECT new com.example.AI_mock_interviewer.dto.response.AuthUserProjectionResponse(
             user.id,
-            userIdentity.providerUserId,
-            user.referralCode,
+            userIdentity.email,
             userIdentity.passwordHash,
             user.userRole.code,
-            user.status,
             user.fullName,
             user.avatarUrl,
             userIdentity.mustChangePassword,
-            user.contactEmail,
-            CAST(NULL AS uuid)
+            user.contactEmail
         )
         FROM UserIdentity userIdentity
         JOIN userIdentity.user user

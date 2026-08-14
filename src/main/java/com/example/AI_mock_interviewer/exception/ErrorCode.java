@@ -196,6 +196,14 @@ public enum ErrorCode {
     UNAUTHENTICATED(9006, "Không có quyền truy cập. Vui lòng đăng nhập.", HttpStatus.UNAUTHORIZED),
     ACCESS_DENIED(9007, "Bạn không có quyền thực hiện hành động này.", HttpStatus.FORBIDDEN),
 
+    // 9100 - 9199: Interview
+    INTERVIEW_SESSION_NOT_FOUND(9100, "Không tìm thấy buổi phỏng vấn", HttpStatus.NOT_FOUND),
+    INTERVIEW_QUESTION_NOT_FOUND(9101, "Không tìm thấy câu hỏi", HttpStatus.NOT_FOUND),
+    ANSWER_ALREADY_SUBMITTED(9102, "Câu hỏi này đã được trả lời", HttpStatus.BAD_REQUEST),
+    INTERVIEW_ALREADY_COMPLETED(9103, "Buổi phỏng vấn đã kết thúc", HttpStatus.BAD_REQUEST),
+    INVALID_INTERVIEW_REQUEST(9104, "Yêu cầu tạo phỏng vấn không hợp lệ", HttpStatus.BAD_REQUEST),
+    QUESTION_NOT_IN_SESSION(9105, "Câu hỏi không thuộc buổi phỏng vấn này", HttpStatus.BAD_REQUEST),
+
     UNCATEGORIZED_EXCEPTION(9999, "uncategorized exception", HttpStatus.INTERNAL_SERVER_ERROR);
     private int code;
     private String message;

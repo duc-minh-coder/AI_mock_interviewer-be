@@ -5,9 +5,10 @@ spring:
     url: "${DB_URL}"       # jdbc:postgresql://xxx
     username: "${DB_USERNAME}"
     password: "${DB_PASSWORD}"
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: validate # keep data across restarts
+      ddl-auto: update # tự tạo/cập nhật schema từ entity, giữ nguyên data khi restart
     show-sql: false
   security:
     oauth2:
@@ -18,7 +19,7 @@ spring:
             client-secret: "${GOOGLE_CLIENT_SECRET}"
             redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
   flyway:
-    enabled: true
+    enabled: false # dùng Hibernate ddl-auto=update; bật lại khi có migration trong db/migration
     baseline-on-migrate: true
   mail:
     host: smtp.gmail.com
@@ -38,11 +39,34 @@ server:
   servlet:
     context-path: /
 
+management:
+  health:
+    # Tắt health-check SMTP để /actuator/health không bị DOWN khi chưa cấu hình email thật
+    mail:
+      enabled: false
+
 app:
   jwt:
     signerKey: "${SIGNER_KEY}"
+    valid-duration: ${JWT_VALID_DURATION:3600}          # access token: 1 giờ (giây)
+    refreshable-duration: ${JWT_REFRESHABLE_DURATION:604800} # refresh token: 7 ngày (giây)
   frontend:
-    url: "${FRONTEND_PROD_URL}"
+    url: "${FRONTEND_PROD_URL:http://localhost:3000}"
+  init-admin:
+    email: ${ADMIN_EMAIL:admin@webluyenpv.com}
+    password: ${ADMIN_PASSWORD:admin123}
+
+# Cấu hình tích hợp Google Gemini để sinh câu hỏi & chấm điểm câu trả lời.
+# Nếu GEMINI_API_KEY trống, hệ thống tự động dùng fallback nội bộ để vẫn chạy được.
+gemini:
+  api-key: "${GEMINI_API_KEY:}"
+  model: "${GEMINI_MODEL:gemini-flash-latest}"
+  base-url: "${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}"
+  # Hạn mức free-tier gemini-2.0-flash: ~15 request/phút, ~1500 request/ngày.
+  rpm: ${GEMINI_RPM:15}
+  rpd: ${GEMINI_RPD:1500}
+  max-wait-ms: ${GEMINI_MAX_WAIT_MS:60000}
+  max-retries: ${GEMINI_MAX_RETRIES:2}
 cloudinary:
   cloud-name: "${CLOUDINARY_NAME}"
   api-key: "${API_KEY}"

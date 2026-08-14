@@ -77,13 +77,5 @@ public interface UserRepository extends JpaRepository<Users, UUID> {
     """)
     long countAdmins();
 
-    Optional<Users> findByReferralCode(String referralCode);
-
-    boolean existsByReferralCode(String referralCode);
-
     List<Users> findAllByIdentity_Email(String email);
-
-    Optional<Users> findByTelegramChatId(String telegramChatId);
-
-    Page<Users> findAllByTelegramChatIdIsNotNull(Pageable pageable);
 }

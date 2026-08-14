@@ -208,13 +208,6 @@ public class UserService {
         return buildUpdateProfileResponse(user);
     }
 
-    public String getIdentityEmail(String chatId) {
-        Users user = userRepository.findByTelegramChatId(chatId)
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-
-        return user.getIdentity().getProviderUserId();
-    }
-
     private ApiResponse<UserProfileDetailResponse> buildUpdateProfileResponse(Users user) {
         List<UserIdentity> identities = userIdentityRepository.findAllByUserId(user.getId());
 

@@ -69,6 +69,12 @@ public class InterviewSessions {
     @Column(name = "total_score", precision = 4, scale = 2)
     BigDecimal totalScore;
 
+    @Column(name = "job_title", length = 200)
+    String jobTitle;
+
+    @Column(name = "overall_feedback", columnDefinition = "TEXT")
+    String overallFeedback;
+
     @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
     InterviewSessionStatusEnum status;

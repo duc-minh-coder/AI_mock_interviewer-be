@@ -61,9 +61,6 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             Roles userRole = roleRepository.findByCode("USER")
                     .orElseThrow(() -> new IllegalStateException("ROLE USER not found"));
 
-            // 2. Gọi hàm sinh mã độc nhất từ AuthenticationService
-            String uniqueReferralCode = authenticationService.generateUniqueReferralCode();
-
             // Tạo user mới nếu chưa tồn tại
             Users newUser = Users.builder()
                     .contactEmail(email) // Email có thể null
