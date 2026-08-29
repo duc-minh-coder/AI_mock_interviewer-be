@@ -7,12 +7,14 @@ import com.example.AI_mock_interviewer.dto.response.AnswerEvaluationResponse;
 import com.example.AI_mock_interviewer.dto.response.DashboardStatsResponse;
 import com.example.AI_mock_interviewer.dto.response.InterviewSessionResponse;
 import com.example.AI_mock_interviewer.dto.response.InterviewSummaryResponse;
+import com.example.AI_mock_interviewer.service.FileService;
 import com.example.AI_mock_interviewer.service.InterviewService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -21,12 +23,38 @@ import java.util.List;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class InterviewController {
-
+    FileService fileService;
     InterviewService interviewService;
 
     /** Tạo buổi phỏng vấn mới (AI sinh câu hỏi). */
     @PostMapping
     public ApiResponse<InterviewSessionResponse> create(@RequestBody @Valid CreateInterviewRequest request) {
+        return ApiResponse.<InterviewSessionResponse>builder()
+                .code(200)
+                .message("Tạo buổi phỏng vấn thành công")
+                .result(interviewService.createSession(request))
+                .build();
+    }
+
+    @PostMapping(value = "/create-with-cv", consumes = {"multipart/form-data"})
+    public ApiResponse<InterviewSessionResponse> createWithCv(
+            @RequestParam("cvFile") MultipartFile cvFile,
+            @RequestParam("jdText") String jdText,
+            @RequestParam("position") String position
+            // ... thêm các param khác như difficulty, type
+    ) {
+        // 1. Dùng FileService đọc PDF thành Text
+        String resumeText = fileService.extractTextFromPdf(cvFile);
+
+        // 2. Tạo Request object đưa vào Service cũ của bạn
+        CreateInterviewRequest request = new CreateInterviewRequest();
+        request.setPosition(position);
+        request.setResumeText(resumeText); // <--- Nhét text CV vào đây
+        request.setJdText(jdText);         // <--- Nhét text JD vào đây
+
+        // Bạn có thể lưu thêm thông tin vào bảng Resumes và JobDescriptions ở đây nếu muốn tracking
+
+        // 3. Gọi hàm tạo session cũ của bạn (Nó sẽ tự đẩy resumeText và jdText vào prompt của Gemini)
         return ApiResponse.<InterviewSessionResponse>builder()
                 .code(200)
                 .message("Tạo buổi phỏng vấn thành công")

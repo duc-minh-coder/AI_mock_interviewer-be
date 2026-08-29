@@ -185,6 +185,7 @@ public enum ErrorCode {
 
     // 8000 - 8100: file
     FILE_UPLOAD_ERROR(8000, "file upload error", HttpStatus.BAD_REQUEST),
+    FILE_READ_ERROR(8001, "Không thể đọc nội dung file PDF.", HttpStatus.BAD_REQUEST),
 
     // 9000 - 9099: Auth & General
     UNAUTHORIZED(9000, "not have permission", HttpStatus.FORBIDDEN),
