@@ -32,6 +32,14 @@ public interface AiService {
             String jdText
     );
 
+    GeneratedQuestion generateNextQuestion(
+            String position,
+            DifficultyEnum difficulty,
+            InterviewTypeEnum type,
+            String previousQuestionText,
+            String previousAnswerText
+    );
+
     /**
      * Chấm điểm một câu trả lời.
      *

@@ -86,6 +86,8 @@ public class SecurityConfig {
 
                 http.authorizeHttpRequests(request -> request
                                 .requestMatchers(PUBLIC_ENDPOINT).permitAll()
+                                // WebSocket SockJS handshake (JWT được xác thực ở tầng STOMP frame)
+                                .requestMatchers("/ws-chat/**").permitAll()
                                 .requestMatchers("/api/auth/register").permitAll()
                                 .requestMatchers("/api/auth/forgot-password").permitAll()
                                 .requestMatchers("/api/auth/login").permitAll()

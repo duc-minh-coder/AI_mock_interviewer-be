@@ -24,6 +24,9 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.hc.core5.http.message.AbstractMessageWrapper;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,12 +42,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class InterviewService {
+    EvaluationService evaluationService;
 
     InterviewSessionRepository sessionRepository;
     InterviewQuestionRepository questionRepository;
     AnswerRepository answerRepository;
     UserRepository userRepository;
+
     AiService aiService;
+
+    SimpMessagingTemplate messagingTemplate;
+
+    private final int QUESTION_CNT = 5;
 
     // ==================== TẠO BUỔI PHỎNG VẤN ====================
     @Transactional
@@ -58,11 +67,11 @@ public class InterviewService {
         InterviewTypeEnum type = request.getInterviewType() != null
                 ? request.getInterviewType() : InterviewTypeEnum.TECHNICAL;
         int count = (request.getTotalQuestions() != null && request.getTotalQuestions() > 0)
-                ? request.getTotalQuestions() : 5;
+                ? request.getTotalQuestions() : QUESTION_CNT;
 
-        // 1. Sinh câu hỏi bằng AI
+        // 1. Sinh câu hỏi bằng AI ( câu đầu tiên)
         List<GeneratedQuestion> generated = aiService.generateQuestions(
-                request.getPosition(), difficulty, type, count,
+                request.getPosition(), difficulty, type, 1,
                 request.getResumeText(), request.getJdText());
 
         if (generated.isEmpty()) {
@@ -76,7 +85,7 @@ public class InterviewService {
                 .jobTitle(request.getJobTitle())
                 .difficulty(difficulty)
                 .interviewType(type)
-                .totalQuestions(generated.size())
+                .totalQuestions(count)
                 .answeredQuestions(0)
                 .status(InterviewSessionStatusEnum.IN_PROGRESS)
                 .startedAt(Instant.now())
@@ -174,6 +183,122 @@ public class InterviewService {
         return toEvaluationResponse(answer, question.getId());
     }
 
+//    @Transactional
+//    public void submitAnswerAndGetNextQuestion(Long sessionId, Long currentQuestionId, String userAnswerText) {
+//        InterviewSessions session = loadOwnedSession(sessionId);
+//
+//        InterviewQuestions question = questionRepository.findById(currentQuestionId)
+//                .orElseThrow(() -> new AppException(ErrorCode.INTERVIEW_QUESTION_NOT_FOUND));
+//
+//        if (!question.getSession().getId().equals(sessionId)) {
+//            throw new AppException(ErrorCode.QUESTION_NOT_IN_SESSION);
+//        }
+//
+//        if (answerRepository.existsByQuestionId(question.getId())) {
+//            throw new AppException(ErrorCode.ANSWER_ALREADY_SUBMITTED);
+//        }
+//
+//        String safeAnswerText = userAnswerText == null ? "" : userAnswerText;
+//
+//        // 1. Lưu câu trả lời ngay lập tức (Để các trường AI trống)
+//        Answers answer = Answers.builder()
+//                .question(question)
+//                .answerText(safeAnswerText)
+//                .build();
+//        answer = answerRepository.save(answer);
+//        question.setAnswer(answer);
+//
+//        // 2. Tăng số câu đã trả lời lên 1 để luồng chính đi tiếp
+//        int newAnswered = (session.getAnsweredQuestions() == null
+//                ? 0
+//                : session.getAnsweredQuestions()) + 1;
+//        session.setAnsweredQuestions(newAnswered);
+//        sessionRepository.save(session);
+//
+//        // 3. Kích hoạt luồng chấm điểm ngầm KHÔNG BLOCKING
+//        evaluationService.evaluateAnswerAsync(
+//                sessionId,
+//                answer.getId(),
+//                session.getPosition(),
+//                question.getQuestionText(),
+//                safeAnswerText,
+//                question.getDifficulty()
+//        );
+//
+//        // 4. Quyết định bước tiếp theo (Bắn WebSocket hoặc trả về Response)
+//        String destination = "/topic/session" + sessionId;
+//
+//        if (newAnswered < session.getTotalQuestions()) {
+//            int nextQuestionNumber = newAnswered + 1;
+//
+//            InterviewQuestions interviewQuestion =
+//                    questionRepository.findBySessionIdAndQuestionNumber(sessionId, nextQuestionNumber)
+//                            .orElseThrow(() -> new AppException(ErrorCode.INTERVIEW_QUESTION_NOT_FOUND));
+//
+//            QuestionResponse questionResponse = toQuestionResponse(interviewQuestion);
+//
+//            //  bắn qua fe
+//            WsMessageWrapper<QuestionResponse> payload =
+//                    new WsMessageWrapper<>("NEXT_QUESTION", questionResponse);
+//
+//            messagingTemplate.convertAndSend(destination, payload);
+//        } else {
+//            InterviewQuestions completeQuestion = questionRepository.findBySessionIdAndQuestionNumber(sessionId, session.getTotalQuestions())
+//                    .orElseThrow(() -> new AppException(ErrorCode.INTERVIEW_QUESTION_NOT_FOUND));
+//
+//            WsMessageWrapper<QuestionResponse> payload =
+//                    new WsMessageWrapper<>("SESSION_COMPLETED", toQuestionResponse(completeQuestion));
+//            messagingTemplate.convertAndSend(destination, payload);
+//            log.info("Đã hoàn tất toàn bộ câu hỏi cho session {}", sessionId);
+//        }
+//    }
+
+    @Transactional
+    public void submitAnswerAndGetNextQuestion(Long sessionId, Long currentQuestionId, String userAnswerText) {
+        InterviewSessions session = loadOwnedSession(sessionId);
+        InterviewQuestions question = questionRepository.findById(currentQuestionId).orElseThrow();
+
+        if (answerRepository.existsByQuestionId(question.getId())) {
+            throw new AppException(ErrorCode.ANSWER_ALREADY_SUBMITTED);
+        }
+
+        String safeAnswerText = userAnswerText == null ? "" : userAnswerText;
+
+        // 1. Lưu câu trả lời ngay lập tức
+        Answers answer = Answers.builder()
+                .question(question)
+                .answerText(safeAnswerText)
+                .build();
+        answer = answerRepository.save(answer);
+
+        // 2. Tăng số lượng câu đã trả lời
+        int newAnswered = (session.getAnsweredQuestions() == null ? 0 : session.getAnsweredQuestions()) + 1;
+        session.setAnsweredQuestions(newAnswered);
+        sessionRepository.save(session);
+
+        // 3. KÍCH HOẠT LUỒNG 1: Chấm điểm (Chạy ngầm)
+        evaluationService.evaluateAnswerAsync(
+                sessionId, answer.getId(), session.getPosition(),
+                question.getQuestionText(), safeAnswerText, question.getDifficulty()
+        );
+
+        // 4. KÍCH HOẠT LUỒNG 2: Sinh câu hỏi mới (Chạy ngầm song song)
+        if (newAnswered < session.getTotalQuestions()) {
+            int nextQuestionNumber = newAnswered + 1;
+
+            evaluationService.generateNextQuestionAsync(
+                    sessionId, session.getPosition(), session.getDifficulty(), session.getInterviewType(),
+                    question.getQuestionText(), safeAnswerText, nextQuestionNumber
+            );
+        } else {
+            // Nếu đã đủ số lượng câu, gọi hàm hoàn tất và bắn kết quả về
+            InterviewSessionResponse completedSession = completeSession(sessionId);
+            WsMessageWrapper<InterviewSessionResponse> payload =
+                    new WsMessageWrapper<>("SESSION_COMPLETED", completedSession);
+            messagingTemplate.convertAndSend("/topic/session/" + sessionId, payload);
+        }
+    }
+
     // ==================== HOÀN TẤT BUỔI PHỎNG VẤN ====================
     @Transactional
     public InterviewSessionResponse completeSession(Long sessionId) {
@@ -235,6 +360,7 @@ public class InterviewService {
     // ==================== HELPERS ====================
     private InterviewSessions loadOwnedSession(Long sessionId) {
         UUID userId = SecurityUtils.getCurrentUserId();
+
         return sessionRepository.findByIdAndUserId(sessionId, userId)
                 .orElseThrow(() -> new AppException(ErrorCode.INTERVIEW_SESSION_NOT_FOUND));
     }

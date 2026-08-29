@@ -9,7 +9,9 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
+@Getter
 public class SubmitAnswerRequest {
+    Long sessionId;
 
     @NotNull(message = "INTERVIEW_QUESTION_NOT_FOUND")
     Long questionId;
