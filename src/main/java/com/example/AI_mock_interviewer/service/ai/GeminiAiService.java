@@ -93,6 +93,43 @@ public class GeminiAiService implements AiService {
         }
     }
 
+    // ==================== SINH CÂU HỎI ĐỘNG (FOLLOW-UP) ====================
+    @Override
+    public GeneratedQuestion generateNextQuestion(String position, DifficultyEnum difficulty,
+                                                  InterviewTypeEnum type, String previousQuestionText,
+                                                  String previousAnswerText) {
+        if (!props.isEnabled()) {
+            return fallbackQuestions(position, difficulty, type, 1).get(0);
+        }
+
+        // Tạo Prompt yêu cầu JSON nghiêm ngặt
+        String prompt = "Bạn là người phỏng vấn kỹ thuật cho vị trí \"" + position + "\".\n" +
+                "Câu hỏi trước đó của bạn là: \"" + previousQuestionText + "\"\n" +
+                "Ứng viên vừa trả lời: \"" + truncate(previousAnswerText, 2000) + "\"\n\n" +
+                "Nhiệm vụ: Dựa vào câu trả lời trên, hãy tạo ra 1 câu hỏi tiếp theo (Độ khó: " + difficulty + ", Loại: " + type + "). " +
+                "Nếu ứng viên trả lời thiếu, hãy hỏi sâu thêm (follow-up). Nếu đã tốt, hãy chuyển sang khía cạnh khác của kỹ năng.\n\n" +
+                "CHỈ TRẢ VỀ JSON HỢP LỆ VỚI CẤU TRÚC SAU (không giải thích thêm):\n" +
+                "{\"questionText\":\"nội dung câu hỏi\",\"questionType\":\"SHORT_ANSWER|CODING|OPEN_ENDED\",\"difficulty\":\"EASY|MEDIUM|HARD\"}";
+
+        try {
+            String json = callGemini(prompt, 0.8);
+            JsonNode node = objectMapper.readTree(json);
+
+            // Xử lý trường hợp AI bọc trong mảng hoặc trả trực tiếp object
+            if (node.isArray() && node.size() > 0) node = node.get(0);
+
+            return GeneratedQuestion.builder()
+                    .questionText(node.path("questionText").asText("").trim())
+                    .questionType(parseQuestionType(node.path("questionType").asText(null), type))
+                    .difficulty(parseDifficulty(node.path("difficulty").asText(null), difficulty))
+                    .build();
+
+        } catch (Exception e) {
+            log.error("Lỗi gọi Gemini sinh câu hỏi động -> dùng fallback. Lỗi: {}", e.getMessage());
+            return fallbackQuestions(position, difficulty, type, 1).get(0);
+        }
+    }
+
     // ==================== CHẤM ĐIỂM ====================
     @Override
     public AnswerEvaluation evaluateAnswer(
@@ -150,7 +187,7 @@ public class GeminiAiService implements AiService {
                 .retryWhen(Retry.backoff(Math.max(props.getMaxRetries(), 0), Duration.ofSeconds(2))
                         .maxBackoff(Duration.ofSeconds(20))
                         .filter(this::isRetriable))
-                .timeout(Duration.ofSeconds(45))
+                .timeout(Duration.ofSeconds(90))
                 .block();
 
         if (response == null) {
@@ -172,7 +209,7 @@ public class GeminiAiService implements AiService {
                                        InterviewTypeEnum type, int count,
                                        String resumeText, String jdText) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Bạn là một người phỏng vấn kỹ thuật giàu kinh nghiệm cho vị trí Backend Developer (Intern/Fresher).\n");
+        sb.append("Bạn là một người phỏng vấn kỹ thuật giàu kinh nghiệm cho vị trí ").append(position).append(" (Intern/Fresher).\n");
         sb.append("Hãy tạo đúng ").append(count).append(" câu hỏi phỏng vấn bằng TIẾNG VIỆT cho vị trí/chủ đề: \"")
                 .append(position).append("\".\n");
         sb.append("Loại phỏng vấn: ").append(type).append(". Độ khó: ").append(difficulty).append(".\n");

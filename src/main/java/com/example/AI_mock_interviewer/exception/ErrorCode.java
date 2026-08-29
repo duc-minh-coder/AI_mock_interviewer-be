@@ -203,6 +203,7 @@ public enum ErrorCode {
     INTERVIEW_ALREADY_COMPLETED(9103, "Buổi phỏng vấn đã kết thúc", HttpStatus.BAD_REQUEST),
     INVALID_INTERVIEW_REQUEST(9104, "Yêu cầu tạo phỏng vấn không hợp lệ", HttpStatus.BAD_REQUEST),
     QUESTION_NOT_IN_SESSION(9105, "Câu hỏi không thuộc buổi phỏng vấn này", HttpStatus.BAD_REQUEST),
+    ANSWER_NOT_FOUND(9106, "Không tìm thấy câu trả lời", HttpStatus.NOT_FOUND),
 
     UNCATEGORIZED_EXCEPTION(9999, "uncategorized exception", HttpStatus.INTERNAL_SERVER_ERROR);
     private int code;
