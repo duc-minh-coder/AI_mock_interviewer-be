@@ -51,7 +51,8 @@ public class SecurityConfig {
                 "http://localhost:3001",
                 "http://localhost:5173",
                 "https://manix-ai.vercel.app",
-                "https://bryn-isolating-progressively.ngrok-free.dev"
+                "https://bryn-isolating-progressively.ngrok-free.dev",
+                "https://mock-interviewer-htec.vercel.app"
         };
 
         String[] PUBLIC_ENDPOINT = {
